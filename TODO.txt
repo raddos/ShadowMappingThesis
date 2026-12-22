@@ -1,0 +1,92 @@
+@Raddos copyright
+
+Rotiranje mora da se napravi tako da se vidi sam zmaj kad se okrece (depth kamere za model, ili da se model smanji na nivo kocke - isto validno).
+
+Da li za VSync nesto treba da se radi ili popravlja za dalje analize...
+
+Da se svaki fajl i dokument detaljno objasni po svakoj funkciji - sta radi (da li je funkcija iz OpenGL-a, kako baferi rade, sta je u header-u i slicno, na koji nacin sejderi i fragmenti u kodu rade...).
+
+1. Implementacija CascadedShadowMap::ComputeCascadeMatrices (prioritet 1)
+Ovo je kljucni deo matematike za kaskadne mape senki.
+
+Sta treba uraditi:
+
+Izracunati uglove frustuma kamere (frustum corners) u world-space koordinatama za svaki kaskadni odsecak (na osnovu granica uCascadeSplits).
+
+Izracunati poziciju i orijentaciju kamere svetla (ortogonalna projekcija).
+
+Napraviti bounding box oko frustuma i transformisati ga u light-space.
+
+Za sprecavanje treperenja senki (shadow shimmering/flickering) pri pomeranju kamere primeniti texel snapping (zaokruzivanje pozicije matrice na velicinu jednog teksela u mapi senki).
+
+2. Implementacija i integracija profiling::GpuTimer (prioritet 1)
+U GpuTimer.h postoji napomena da se query radi kroz ring-buffer (2-3 frejma kasnjenja), da se ne bi blokirala CPU/GPU linija (stall).
+
+U Scene::Render vec postoji trostruki bafer (m_shadowPassTimers[beginIdx]). Treba proveriti da li isto merenje pokriva i shadow pass i main render pass, radi potpunog razdvajanja u CsvLogger-u.
+
+3. Podesavanje parametara u UI-ju (UIPanel) (prioritet 2)
+Za pisanje rada i grafikone kljucno je da se kroz ImGui panel mogu dinamicki menjati i testirati:
+
+Depth bias (protiv shadow acne i peter-panning problema).
+
+PCF radijus kernela (1 = 3x3, 2 = 5x5 citanja) i analiza uticaja na performanse i vizuelni kvalitet.
+
+CSM parametri:
+
+Broj kaskada (trenutno fiksno 4, ali je korisno pratiti performanse pri 2, 3 ili 4).
+
+Split lambda (logaritamska naspram linearne raspodele granica kaskada).
+
+Cascade blend margin, za ublazavanje ostrih prelaza izmedju kaskada.
+
+4. Izvezeni CSV podaci i analiza (prioritet 2)
+CsvLogger vec belezi sve kljucne metrike (frame_time_ms, gpu_shadow_pass_ms, gpu_main_pass_ms, object_count, shadow_resolution itd.), pa je sledeci korak van koda:
+
+Napraviti Python skriptu (pandas + matplotlib / seaborn) ili Excel tabele koje iz CSV fajla automatski crtaju grafikone za rad:
+
+FPS / GPU vreme prolaza naspram rezolucije mape senki (512, 1024, 2048, 4096).
+
+GPU vreme prolaza senki naspram broja objekata u sceni (skaliranje mreze kocki ili ponavljanje modela).
+
+Poredjenje Basic vs. PCF vs. CSM u identicnim uslovima scene.
+
+5. Bolja geometrija i test scene (prioritet 3)
+Ucitavanje celih 3D modela preko Assimp-a (npr. Sponza ili San Miguel) vec radi. Dodati nekoliko unapred definisanih test scenarija (npr. "Low-Poly mreza kocki", "Slozena arhitektura / Sponza" i "Otvoren teren"), jer CSM najvise pokazuje svoju snagu na velikim otvorenim prostorima u odnosu na klasicno shadow mapping.
+
+Rezime preporucenog redosleda rada:
+Zavrsiti CSM matematiku (ComputeCascadeMatrices sa texel snapping-om).
+
+Podesiti ImGui klizace za sve parametre mapa senki.
+
+Sprovesti testiranja, izvesti .csv fajlove iz aplikacije i napraviti grafikone za rad.
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------
+Predlog strukture pisanog dela rada
+
+Da bi prakticni deo maksimalno dosao do izrazaja, poglavlja mogu da se organizuju ovako:
+
+Uvod i motivacija:
+Problem senki u realnom vremenu i izazovi (razvoj od osnovnih mapa senki do kaskadnih mapa za velike otvorene prostore).
+
+Teorijska osnova:
+Matematika projekcije i transformacija (light-space transformacije).
+Izvori uobicajenih artefakata: shadow acne, peter-panning, aliasing.
+Tehnike filtriranja i ublazavanja (PCF, kaskadna podela frustuma).
+
+Arhitektura softverskog sistema:
+Dijagram klasa i tok renderovanja (render loop i prolazi).
+Upravljanje GPU resursima i Direct State Access (DSA).
+
+Implementacija tehnika:
+Detaljan opis algoritamskih resenja za Basic, PCF i CSM (posebno proracun kaskada i texel snapping).
+
+Eksperimentalni rezultati i analiza:
+Grafikoni performansi u zavisnosti od rezolucije tekstura, broja kaskada i slozenosti scene.
+Poredjenje utroska GPU vremena (ms) po frejmu.
+
+Zakljucak i dalji rad.
+
+Uz zavrsetak matematickog dela za kaskade i grafikone iz prikupljenih CSV podataka, projekat ispunjava sve kriterijume za visoku ocenu na master studijama.
+
+Dodatna stvar za pisanje master rada.

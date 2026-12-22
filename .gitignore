@@ -1,0 +1,17 @@
+# @Raddos copyright
+
+# Build izlaz i Visual Studio kes - uvek moze ponovo da se napravi
+build/
+out/
+.vs/
+CMakeUserPresets.json
+*.user
+
+# Izmerene vrednosti su lokalne, svaka masina daje svoje brojeve
+docs/measurements/*.csv
+
+# Generisan spoj celog koda (pravi ga ExportCode.ps1)
+kod.txt
+
+# Zaostali prazan folder od mkdir komande koja nije dobro razvila zagrade
+/{cmake,vendor/
